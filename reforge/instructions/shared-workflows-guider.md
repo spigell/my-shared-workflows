@@ -19,7 +19,7 @@ Use this guide to ground work against the actual reusable GitHub Actions assets 
    - `setup-python-env` for Poetry-based Python installs
    - `setup-pulumi-env` for Pulumi CI setup across Go or Node.js runtimes
    - `setup-act-env` for `act` compatibility in local runs
-5. Call out workflow-specific constraints when they affect usage. In particular, both release workflows validate tag/default-branch conditions outside `act`, and the Pulumi setup action runs `make generate_schema`.
+5. Call out workflow-specific constraints when they affect usage. In particular, both package/binary release workflows validate tag/default-branch conditions outside `act`, `docker-build-release.yaml` rejects non-positive-integer `build-number` values (and re-running a finished run reuses `github.run_number`, overwriting `<version>-r<build-number>`), and the Pulumi setup action runs `make generate_schema`.
 6. If documentation or a requested capability is missing, do not infer it from README examples alone. Verify it in the YAML, then update `AGENTS.md` and any affected docs so they match the checked-in implementation.
 7. Do not claim MCP server support from this repository unless checked-in MCP configuration files are added. Today the repository provides GitHub workflow assets, not MCP applications.
 8. When a task asks you to align instruction coverage, inspect `reforge/instructions/` directly before creating anything new. Do not create additional repo-local instruction files unless a distinct capability exists outside the workflow/action guidance this guide already covers.

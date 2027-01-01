@@ -13,6 +13,10 @@ on:
         required: false
         type: string
         default: latest
+      build-number:
+        required: false
+        type: string
+        default: ""
       build-args:
         required: false
         type: string
@@ -34,6 +38,9 @@ on:
       sha-tag:
         description: "The image version that was built"
         value: ${{ inputs.version }}-${{ jobs.build.outputs.short-sha }}
+      build-tag:
+        description: "Ordered build tag (<version>-r<build-number>), or empty when build-number is not set"
+        value: ${{ jobs.build.outputs.build-tag }}
       digest:
         description: Digest for built image
         value: ${{ jobs.build.outputs.digest }}
@@ -43,8 +50,19 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       short-sha: ${{ steps.short-sha.outputs.sha }}
+      build-tag: ${{ steps.metadata.outputs.build-tag }}
       digest: ${{ steps.docker.outputs.digest }}
     steps:
+      - name: Validate build-number
+        if: ${{ inputs.build-number != '' }}
+        env:
+          BUILD_NUMBER: ${{ inputs.build-number }}
+        run: |
+          if [[ ! "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid build-number '$BUILD_NUMBER': must be a positive whole number."
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -52,6 +70,34 @@ jobs:
         id: short-sha
         with:
           length: 6
+
+      - name: Prepare image metadata
+        id: metadata
+        env:
+          IMAGE_REPO: ghcr.io/${{ github.repository_owner }}/${{ inputs.image-name }}
+          VERSION: ${{ inputs.version }}
+          SHORT_SHA: ${{ steps.short-sha.outputs.sha }}
+          BUILD_NUMBER: ${{ inputs.build-number }}
+        run: |
+          if [[ -n "$BUILD_NUMBER" ]]; then
+            BUILD_TAG="${VERSION}-r${BUILD_NUMBER}"
+            OCI_VERSION="$BUILD_TAG"
+          else
+            BUILD_TAG=""
+            OCI_VERSION="$VERSION"
+          fi
+
+          {
+            echo "build-tag=${BUILD_TAG}"
+            echo "oci-version=${OCI_VERSION}"
+            echo "tags<<EOF"
+            echo "${IMAGE_REPO}:${VERSION}-${SHORT_SHA}"
+            echo "${IMAGE_REPO}:${VERSION}-latest"
+            if [[ -n "$BUILD_TAG" ]]; then
+              echo "${IMAGE_REPO}:${BUILD_TAG}"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker buildx
         uses: docker/setup-buildx-action@v4
@@ -70,8 +116,10 @@ jobs:
           context: ${{ inputs.context }}
           file: ${{ inputs.context }}/Dockerfile
           push: ${{ !inputs.dry-run }}
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/${{ inputs.image-name }}:${{ inputs.version }}-${{ steps.short-sha.outputs.sha }}
-            ghcr.io/${{ github.repository_owner }}/${{ inputs.image-name }}:${{ inputs.version }}-latest
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.metadata.outputs.oci-version }}
           build-args: ${{ inputs.build-args }}
           build-contexts: ${{ inputs.build-contexts }}

@@ -14,7 +14,7 @@ See [reforge/instructions/README.md](reforge/instructions/README.md) for the ind
 - `.github/workflows/nodejs-test-lint.yaml` - Runs Node.js unit tests with `yarn vitest` and optional ESLint reporting through Reviewdog.
 - `.github/workflows/nodejs-package-release.yaml` - Builds and publishes a Node.js package to npm or GitHub Packages, with optional Pulumi setup, dry-run, staged publishing, token-free npm trusted publishing, an explicit `ref` tag for manual dispatch, and an optional `version` input exported as `VERSION` for the release job (including Pulumi schema generation). Empty `version` leaves `VERSION` unset. For trusted publishing, callers grant OIDC permissions and register the caller workflow filename on npmjs.com; see the README.
 - `.github/workflows/python-test-lint.yaml` - Runs Python tests with Poetry and `pytest`, plus optional Ruff linting.
-- `.github/workflows/docker-build-release.yaml` - Builds and optionally pushes Docker images to GHCR, including support for build args and extra build contexts.
+- `.github/workflows/docker-build-release.yaml` - Builds and optionally pushes Docker images to GHCR, including support for build args, extra build contexts, an optional positive-integer `build-number` input (which adds the ordered `<version>-r<build-number>` tag and `build-tag` output; re-running a finished run reuses `github.run_number` and overwrites that tag), and OCI labels (`org.opencontainers.image.source`, `org.opencontainers.image.revision`, `org.opencontainers.image.version`) applied by `docker/build-push-action` (overriding matching Dockerfile `LABEL` keys); see the README.
 
 ## Local Validation Workflows
 - `.github/workflows/golang-test-lint-call.yaml`

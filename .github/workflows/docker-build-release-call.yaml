@@ -14,6 +14,17 @@ jobs:
       build-args: |
         GO_VERSION=1.25
 
+  build-number-release:
+    uses: ./.github/workflows/docker-build-release.yaml
+    with:
+      image-name: golang-test-relase
+      dry-run: true
+      context: ./testdata/golang
+      version: v0.1.0
+      build-number: ${{ github.run_number }}
+      build-args: |
+        GO_VERSION=1.25
+
   build-context-release:
     uses: ./.github/workflows/docker-build-release.yaml
     with:
@@ -26,3 +37,23 @@ jobs:
       build-contexts: |
         shared=./testdata/shared
 
+  verify-outputs:
+    runs-on: ubuntu-24.04
+    needs: [basic-release, build-number-release]
+    env:
+      BASIC_VERSION: ${{ needs.basic-release.outputs.version }}
+      BASIC_SHA_TAG: ${{ needs.basic-release.outputs.sha-tag }}
+      BASIC_BUILD_TAG: ${{ needs.basic-release.outputs.build-tag }}
+      NUMBERED_VERSION: ${{ needs.build-number-release.outputs.version }}
+      NUMBERED_SHA_TAG: ${{ needs.build-number-release.outputs.sha-tag }}
+      NUMBERED_BUILD_TAG: ${{ needs.build-number-release.outputs.build-tag }}
+      EXPECTED_BUILD_TAG: v0.1.0-r${{ github.run_number }}
+    steps:
+      - name: Verify reusable workflow outputs
+        run: |
+          test "$BASIC_VERSION" = "v0.1.0"
+          [[ "$BASIC_SHA_TAG" == v0.1.0-* ]]
+          test -z "$BASIC_BUILD_TAG"
+          test "$NUMBERED_VERSION" = "v0.1.0"
+          [[ "$NUMBERED_SHA_TAG" == v0.1.0-* ]]
+          test "$NUMBERED_BUILD_TAG" = "$EXPECTED_BUILD_TAG"

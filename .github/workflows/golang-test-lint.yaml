@@ -113,9 +113,9 @@ jobs:
           working-directory: ${{ inputs.working-directory }}
 
       - name: Run the golangci linter
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           skip-cache: true
           working-directory: ${{ inputs.working-directory }}
           args: --timeout=10m
-          version: v2.15.0 # renovate: datasource=github-releases depName=golangci/golangci-lint
+          version: v2.16.0 # renovate: datasource=github-releases depName=golangci/golangci-lint

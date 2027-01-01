@@ -15,7 +15,7 @@ COPY . .
 RUN go build -o server .
 
 # ---- Final minimal image ----
-FROM alpine:3.24
+FROM alpine:3.25
 
 WORKDIR /app
 

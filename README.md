@@ -29,6 +29,26 @@ jobs:
 
 For other languages (Node.js, Python) or actions, refer to the files in `.github/workflows/` and `.github/actions/`.
 
+### Docker image build and release
+
+The [Docker build release workflow](.github/workflows/docker-build-release.yaml) builds and pushes images to GHCR (`ghcr.io/<owner>/<image-name>`). With `dry-run: true`, the image is built but nothing is pushed.
+
+- **Optional `build-number` input** (string, default empty): pass a positive whole number such as `${{ github.run_number }}` to publish an ordered build tag alongside the existing tags. Any non-empty value that is not a positive whole number (e.g. `0`, negative numbers, non-digits) is rejected.
+- **Tags**:
+  - Always: `<version>-<short-sha>` and `<version>-latest`.
+  - When `build-number` is set: also `<version>-r<build-number>` (for example, `2.1.332-r187`). When `build-number` is empty, only the two existing tags are produced.
+- **Outputs**:
+  - `version`: the `version` input.
+  - `sha-tag`: `<version>-<short-sha>`.
+  - `build-tag`: `<version>-r<build-number>` when `build-number` is set, otherwise empty.
+  - `digest`: digest of the built image.
+- **OCI labels** (added on every build by `docker/build-push-action`, not by the Dockerfile):
+  - `org.opencontainers.image.source`: `https://github.com/<owner>/<repo>` (`${{ github.server_url }}/${{ github.repository }}`, no subdirectory).
+  - `org.opencontainers.image.revision`: full commit SHA (`${{ github.sha }}`).
+  - `org.opencontainers.image.version`: `<version>-r<build-number>` when `build-number` is set, otherwise `<version>`.
+  - `docker/build-push-action` passes `labels` as Buildx `--label` flags, which BuildKit applies after Dockerfile `LABEL` instructions, so these action-supplied labels override matching `LABEL` keys in the Dockerfile while leaving other Dockerfile labels intact.
+- **Re-runs**: re-running a finished workflow run keeps its original `github.run_number` and will overwrite the `<version>-r<build-number>` tag in the registry. The workflow intentionally does not guard against this.
+
 ### npm package release from an existing tag
 
 The [Node.js package release workflow](.github/workflows/nodejs-package-release.yaml)
